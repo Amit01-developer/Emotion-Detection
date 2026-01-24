@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Vision Studio - Real-time Analysis</title>
+    <meta name="description" content="Advanced AI-powered real-time emotion recognition and object detection using FER and YOLOv11">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            --danger-gradient: linear-gradient(135deg, #fc8181 0%, #e53e3e 100%);
+            --warning-gradient: linear-gradient(135deg, #fbb6ce 0%, #f093fb 100%);
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8f9fa;
+            --bg-accent: rgba(255, 255, 255, 0.1);
+            --text-primary: #2d3748;
+            --text-secondary: #4a5568;
+            --text-muted: #718096;
+            --border-color: #e2e8f0;
+            --shadow-light: 0 1px 3px rgba(0, 0, 0, 0.1);
+            --shadow-medium: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-heavy: 0 10px 25px rgba(0, 0, 0, 0.15);
+            --border-radius: 12px;
+            --border-radius-lg: 16px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #1a202c;
+            --bg-secondary: #2d3748;
+            --bg-accent: rgba(0, 0, 0, 0.3);
+            --text-primary: #f7fafc;
+            --text-secondary: #e2e8f0;
+            --text-muted: #a0aec0;
+            --border-color: #4a5568;
+            --shadow-light: 0 1px 3px rgba(0, 0, 0, 0.3);
+            --shadow-medium: 0 4px 6px rgba(0, 0, 0, 0.4);
+            --shadow-heavy: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--primary-gradient);
+            min-height: 100vh;
+            padding: 20px;
+            transition: var(--transition);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            padding: 40px 30px;
+            background: var(--bg-accent);
+            border-radius: var(--border-radius-lg);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent 30%, rgba(255, 255, 255, 0.05) 50%, transparent 70%);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .header h1 {
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.3);
+            font-weight: 700;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header p {
+            font-size: clamp(1rem, 2.5vw, 1.3rem);
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+            font-weight: 300;
+        }
+
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 50px;
+            padding: 12px 20px;
+            color: white;
+            cursor: pointer;
+            transition: var(--transition);
+            backdrop-filter: blur(10px);
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+        }
+
+        .theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+        }
+
+        .camera-section, .results-section {
+            background: var(--bg-primary);
+            border-radius: var(--border-radius-lg);
+            padding: 30px;
+            box-shadow: var(--shadow-heavy);
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .camera-section:hover, .results-section:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+        }
+
+        .section-title {
+            color: var(--text-primary);
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid transparent;
+            background: var(--primary-gradient);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 1.8rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            margin-bottom: 25px;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-medium);
+            background: #000;
+        }
+
+        #videoFeed {
+            width: 100%;
+            height: auto;
+            min-height: 300px;
+            background: #000;
+            transform: rotateY(180deg);
+            border-radius: var(--border-radius);
+        }
+
+        .canvas-container {
+            position: relative;
+            margin-top: 20px;
+        }
+
+        #overlayCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: var(--border-radius);
+            pointer-events: none;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .mode-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+        }
+
+        .mode-btn {
+            padding: 14px 20px;
+            border: 2px solid var(--border-color);
+            border-radius: var(--border-radius);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mode-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: var(--primary-gradient);
+            transition: var(--transition);
+            z-index: 0;
+        }
+
+        .mode-btn:hover::before {
+            left: 0;
+        }
+
+        .mode-btn:hover {
+            color: white;
+            border-color: transparent;
+            transform: translateY(-2px);
+        }
+
+        .mode-btn.active {
+            background: var(--primary-gradient);
+            color: white;
+            border-color: transparent;
+            box-shadow: var(--shadow-medium);
+        }
+
+        .mode-btn.active::before {
+            left: 0;
+        }
+
+        .mode-btn span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+        }
+
+        .primary-btn {
+            padding: 14px 24px;
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .primary-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-medium);
+        }
+
+        .primary-btn:active {
+            transform: translateY(0);
+        }
+
+        .primary-btn.danger {
+            background: var(--danger-gradient);
+        }
+
+        .primary-btn.success {
+            background: var(--secondary-gradient);
+        }
+
+        .primary-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .results-box {
+            background: var(--bg-secondary);
+            border-radius: var(--border-radius);
+            padding: 25px;
+            border-left: 4px solid transparent;
+            border-image: var(--primary-gradient) 1;
+            transition: var(--transition);
+        }
+
+        .results-box:hover {
+            transform: translateX(5px);
+            box-shadow: var(--shadow-light);
+        }
+
+        .results-box h3 {
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .results-box h3 i {
+            background: var(--primary-gradient);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-item {
+            background: var(--bg-primary);
+            padding: 20px 15px;
+            border-radius: var(--border-radius);
+            text-align: center;
+            box-shadow: var(--shadow-light);
+            transition: var(--transition);
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-item:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-medium);
+        }
+
+        .stat-value {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: var(--primary-gradient);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .emotions-list, .objects-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .emotion-tag, .object-tag {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 10px 16px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: var(--transition);
+            box-shadow: var(--shadow-light);
+        }
+
+        .object-tag {
+            background: var(--secondary-gradient);
+        }
+
+        .emotion-tag:hover, .object-tag:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-medium);
+        }
+
+        .confidence {
+            font-size: 0.8rem;
+            opacity: 0.9;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 2px 6px;
+            border-radius: 10px;
+        }
+
+        .face-item, .object-item {
+            background: var(--bg-primary);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            margin-bottom: 12px;
+            border-left: 4px solid transparent;
+            border-image: var(--primary-gradient) 1;
+            transition: var(--transition);
+            box-shadow: var(--shadow-light);
+        }
+
+        .object-item {
+            border-image: var(--secondary-gradient) 1;
+        }
+
+        .face-item:hover, .object-item:hover {
+            transform: translateX(5px);
+            box-shadow: var(--shadow-medium);
+        }
+
+        .timestamp {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .detection-image {
+            width: 100%;
+            border-radius: var(--border-radius);
+            margin-top: 20px;
+            border: 2px solid var(--border-color);
+            box-shadow: var(--shadow-medium);
+            transition: var(--transition);
+        }
+
+        .detection-image:hover {
+            transform: scale(1.02);
+            box-shadow: var(--shadow-heavy);
+        }
+
+        .alert {
+            padding: 18px 20px;
+            border-radius: var(--border-radius);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .alert::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: currentColor;
+        }
+
+        .alert.error {
+            background: #fed7d7;
+            color: #742a2a;
+            border: 1px solid #fc8181;
+        }
+
+        .alert.info {
+            background: #bee3f8;
+            color: #2c5282;
+            border: 1px solid #4299e1;
+        }
+
+        .alert.success {
+            background: #c6f6d5;
+            color: #22543d;
+            border: 1px solid #48bb78;
+        }
+
+        .alert.warning {
+            background: #feebc8;
+            color: #744210;
+            border: 1px solid #ed8936;
+        }
+
+        .alert-close {
+            margin-left: auto;
+            background: none;
+            border: none;
+            color: inherit;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: var(--transition);
+        }
+
+        .alert-close:hover {
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 30px 20px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            border: 3px solid var(--border-color);
+            border-radius: 50%;
+            border-top-color: #667eea;
+            animation: spin 1s linear infinite;
+            margin-left: 12px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 40px;
+            padding: 30px 20px;
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        .footer p {
+            margin-bottom: 15px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 25px;
+            margin: 0 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            backdrop-filter: blur(10px);
+            transition: var(--transition);
+        }
+
+        .badge:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .performance-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+            padding: 15px;
+            background: var(--bg-secondary);
+            border-radius: var(--border-radius);
+        }
+
+        .perf-item {
+            text-align: center;
+            padding: 10px;
+        }
+
+        .perf-value {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .perf-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            body {
+                padding: 15px;
+            }
+            
+            .header {
+                padding: 25px 20px;
+            }
+            
+            .camera-section, .results-section {
+                padding: 20px;
+            }
+            
+            .mode-selector {
+                grid-template-columns: 1fr;
+            }
+            
+            .action-buttons {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .emotions-list, .objects-list {
+                flex-direction: column;
+            }
+            
+            .emotion-tag, .object-tag {
+                justify-content: center;
+            }
+        }
+
+        /* Accessibility */
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* Focus styles */
+        button:focus-visible {
+            outline: 2px solid #667eea;
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body data-theme="light">
+    <div class="container">
+        <div class="header">
+            <button class="theme-toggle" onclick="toggleTheme()">
+                <i class="fas fa-moon" id="theme-icon"></i>
+                <span id="theme-text">Dark Mode</span>
+            </button>
+            <h1><i class="fas fa-robot"></i> AI Vision Studio</h1>
+            <p>Advanced real-time emotion recognition and object detection powered by FER & YOLOv11</p>
+        </div>
+
+        <div id="alerts"></div>
+
+        <div class="main-content">
+            <div class="camera-section">
+                <h2 class="section-title">
+                    <i class="fas fa-video"></i> 
+                    Live Camera Feed
+                </h2>
+                
+                <div class="video-container">
+                    <video id="videoFeed" autoplay playsinline muted></video>
+                    <div class="canvas-container">
+                        <canvas id="overlayCanvas"></canvas>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <div class="mode-selector">
+                        <button class="mode-btn active" data-mode="all">
+                            <i class="fas fa-search-plus"></i>
+                            <span>Full Analysis</span>
+                        </button>
+                        <button class="mode-btn" data-mode="emotion">
+                            <i class="fas fa-smile"></i>
+                            <span>Emotions Only</span>
+                        </button>
+                        <button class="mode-btn" data-mode="object">
+                            <i class="fas fa-cube"></i>
+                            <span>Objects Only</span>
+                        </button>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button id="captureBtn" class="primary-btn">
+                            <i class="fas fa-camera"></i>
+                            <span>Capture & Analyze</span>
+                        </button>
+                        <button id="startStream" class="primary-btn success">
+                            <i class="fas fa-play"></i>
+                            <span>Start Live Stream</span>
+                        </button>
+                        <button id="stopStream" class="primary-btn danger" style="display: none;">
+                            <i class="fas fa-stop"></i>
+                            <span>Stop Stream</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="modelStatus" class="loading">Initializing AI models...</div>
+                
+                <div class="performance-stats" id="performanceStats" style="display: none;">
+                    <div class="perf-item">
+                        <div class="perf-value" id="fpsValue">0</div>
+                        <div class="perf-label">FPS</div>
+                    </div>
+                    <div class="perf-item">
+                        <div class="perf-value" id="latencyValue">0</div>
+                        <div class="perf-label">Latency (ms)</div>
+                    </div>
+                    <div class="perf-item">
+                        <div class="perf-value" id="analysisCount">0</div>
+                        <div class="perf-label">Analyses</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="results-section">
+                <h2 class="section-title">
+                    <i class="fas fa-chart-line"></i> 
+                    Analysis Results
+                </h2>
+                
+                <div class="results-container">
+                    <div id="emotionResults" class="results-box" style="display: none;">
+                        <h3><i class="fas fa-smile"></i> Emotion Analysis</h3>
+                        <div class="stats-grid">
+                            <div id="faceCount" class="stat-item">
+                                <div class="stat-value">0</div>
+                                <div class="stat-label">Faces Detected</div>
+                            </div>
+                            <div id="topEmotion" class="stat-item">
+                                <div class="stat-value">-</div>
+                                <div class="stat-label">Dominant Emotion</div>
+                            </div>
+                        </div>
+                        <h4 style="color: var(--text-primary); margin-bottom: 10px;">Emotion Distribution:</h4>
+                        <div id="emotionsList" class="emotions-list"></div>
+                        <h4 style="color: var(--text-primary); margin: 20px 0 10px 0;">Face Details:</h4>
+                        <div id="faceDetails"></div>
+                    </div>
+
+                    <div id="objectResults" class="results-box" style="display: none;">
+                        <h3><i class="fas fa-cube"></i> Object Detection</h3>
+                        <div class="stats-grid">
+                            <div id="objectCount" class="stat-item">
+                                <div class="stat-value">0</div>
+                                <div class="stat-label">Objects Detected</div>
+                            </div>
+                            <div id="uniqueObjects" class="stat-item">
+                                <div class="stat-value">0</div>
+                                <div class="stat-label">Unique Classes</div>
+                            </div>
+                        </div>
+                        <h4 style="color: var(--text-primary); margin-bottom: 10px;">Detected Objects:</h4>
+                        <div id="objectsList" class="objects-list"></div>
+                        <div id="objectDetails"></div>
+                    </div>
+
+                    <div id="annotatedImageContainer" style="display: none;">
+                        <h3 style="color: var(--text-primary); margin-bottom: 15px;">
+                            <i class="fas fa-image"></i> Annotated Result
+                        </h3>
+                        <img id="annotatedImage" class="detection-image" alt="Annotated Analysis Result">
+                    </div>
+
+                    <div id="loadingResults" class="loading" style="display: none;">
+                        Processing image with AI models...
+                    </div>
+
+                    <div id="noResults" class="alert info">
+                        <i class="fas fa-info-circle"></i>
+                        <span>Ready for analysis! Click "Capture & Analyze" or start live streaming to begin.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>🚀 Powered by Flask, FER, and YOLOv11 | Real-time AI Analysis System</p>
+            <div>
+                <span class="badge">
+                    <i class="fas fa-brain"></i>
+                    FER: <span id="ferStatus">Checking...</span>
+                </span>
+                <span class="badge">
+                    <i class="fas fa-eye"></i>
+                    YOLOv11: <span id="yoloStatus">Checking...</span>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Enhanced JavaScript with performance monitoring and better UX
+        class AIVisionStudio {
+            constructor() {
+                this.initializeElements();
+                this.initializeState();
+                this.setupEventListeners();
+                this.initialize();
+            }
+
+            initializeElements() {
+                this.video = document.getElementById('videoFeed');
+                this.overlayCanvas = document.getElementById('overlayCanvas');
+                this.ctx = this.overlayCanvas.getContext('2d');
+                this.captureBtn = document.getElementById('captureBtn');
+                this.startStreamBtn = document.getElementById('startStream');
+                this.stopStreamBtn = document.getElementById('stopStream');
+                this.modeButtons = document.querySelectorAll('.mode-btn');
+                this.modelStatus = document.getElementById('modelStatus');
+                this.ferStatus = document.getElementById('ferStatus');
+                this.yoloStatus = document.getElementById('yoloStatus');
+                this.performanceStats = document.getElementById('performanceStats');
+            }
+
+            initializeState() {
+                this.stream = null;
+                this.currentMode = 'all';
+                this.analysisInterval = null;
+                this.isStreaming = false;
+                this.analysisCount = 0;
+                this.lastAnalysisTime = 0;
+                this.fps = 0;
+                this.latency = 0;
+            }
+
+            setupEventListeners() {
+                this.captureBtn.addEventListener('click', () => this.captureAndAnalyze());
+                this.startStreamBtn.addEventListener('click', () => this.startLiveAnalysis());
+                this.stopStreamBtn.addEventListener('click', () => this.stopLiveAnalysis());
+                
+                this.modeButtons.forEach(btn => {
+                    btn.addEventListener('click', () => this.switchMode(btn));
+                });
+
+                this.video.addEventListener('loadedmetadata', () => this.updateCanvasSize());
+                window.addEventListener('beforeunload', () => this.cleanup());
+                window.addEventListener('resize', () => this.updateCanvasSize());
+            }
+
+            async initialize() {
+                await this.startCamera();
+                await this.checkModels();
+                this.updatePerformanceDisplay();
+            }
+
+            updateCanvasSize() {
+                if (this.video.videoWidth && this.video.videoHeight) {
+                    this.overlayCanvas.width = this.video.videoWidth;
+                    this.overlayCanvas.height = this.video.videoHeight;
+                }
+            }
+
+            async startCamera() {
+                try {
+                    this.stream = await navigator.mediaDevices.getUserMedia({
+                        video: {
+                            facingMode: 'user',
+                            width: { ideal: 1280, max: 1920 },
+                            height: { ideal: 720, max: 1080 }
+                        }
+                    });
+                    
+                    this.video.srcObject = this.stream;
+                    this.showAlert('📹 Camera initialized successfully!', 'success');
+                    
+                } catch (err) {
+                    console.error('Camera error:', err);
+                    this.showAlert(`❌ Camera access failed: ${err.message}`, 'error');
+                }
+            }
+
+            stopCamera() {
+                if (this.stream) {
+                    this.stream.getTracks().forEach(track => track.stop());
+                    this.stream = null;
+                    this.video.srcObject = null;
+                }
+                this.stopLiveAnalysis();
+                this.ctx.clearRect(0, 0, this.overlayCanvas.width, this.overlayCanvas.height);
+            }
+
+            async captureAndAnalyze() {
+                if (!this.stream) {
+                    this.showAlert('⚠️ Please start the camera first!', 'warning');
+                    return;
+                }
+
+                const startTime = performance.now();
+                this.updateCanvasSize();
+                
+                const captureCanvas = document.createElement('canvas');
+                captureCanvas.width = this.video.videoWidth;
+                captureCanvas.height = this.video.videoHeight;
+                const captureCtx = captureCanvas.getContext('2d');
+                
+                captureCtx.drawImage(this.video, 0, 0, captureCanvas.width, captureCanvas.height);
+                const imageData = captureCanvas.toDataURL('image/jpeg', 0.85);
+                
+                await this.analyzeImage(imageData);
+                
+                this.latency = performance.now() - startTime;
+                this.analysisCount++;
+                this.updatePerformanceDisplay();
+            }
+
+            async analyzeImage(imageData) {
+                this.showLoading(true);
+                
+                try {
+                    const response = await fetch('/analyze', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            image: imageData,
+                            mode: this.currentMode
+                        })
+                    });
+
+                    const result = await response.json();
+                    
+                    if (result.ok) {
+                        this.displayResults(result);
+                        if (result.annotated_image_url) {
+                            this.showAnnotatedImage(result.annotated_image_url);
+                        }
+                        this.showAlert('✅ Analysis completed successfully!', 'success');
+                    } else {
+                        this.showAlert(`❌ Analysis failed: ${result.error || 'Unknown error'}`, 'error');
+                    }
+                } catch (error) {
+                    console.error('Analysis error:', error);
+                    this.showAlert(`🔥 Network error: ${error.message}`, 'error');
+                } finally {
+                    this.showLoading(false);
+                }
+            }
+
+            startLiveAnalysis() {
+                if (!this.stream) {
+                    this.showAlert('⚠️ Please start the camera first!', 'warning');
+                    return;
+                }
+
+                this.isStreaming = true;
+                this.startStreamBtn.style.display = 'none';
+                this.stopStreamBtn.style.display = 'block';
+                this.performanceStats.style.display = 'block';
+                
+                this.analysisInterval = setInterval(() => {
+                    this.captureAndAnalyze();
+                }, 3000); // Analyze every 3 seconds for better performance
+
+                this.showAlert('🎥 Live analysis started!', 'success');
+            }
+
+            stopLiveAnalysis() {
+                if (this.analysisInterval) {
+                    clearInterval(this.analysisInterval);
+                    this.analysisInterval = null;
+                }
+                
+                this.isStreaming = false;
+                this.startStreamBtn.style.display = 'block';
+                this.stopStreamBtn.style.display = 'none';
+                
+                this.showAlert('⏹️ Live analysis stopped.', 'info');
+            }
+
+            switchMode(btn) {
+                this.modeButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                this.currentMode = btn.dataset.mode;
+                
+                const modeNames = {
+                    'all': 'Full Analysis',
+                    'emotion': 'Emotion Detection',
+                    'object': 'Object Detection'
+                };
+                
+                this.showAlert(`🔄 Switched to ${modeNames[this.currentMode]} mode`, 'info');
+            }
+
+            displayResults(result) {
+                document.getElementById('noResults').style.display = 'none';
+                
+                // Emotion results
+                const emotionDiv = document.getElementById('emotionResults');
+                if (this.currentMode === 'emotion' || this.currentMode === 'all') {
+                    emotionDiv.style.display = 'block';
+                    const emotionData = result.emotion_analysis?.results;
+                    
+                    if (emotionData) {
+                        document.getElementById('faceCount').querySelector('.stat-value').textContent = 
+                            emotionData.faces_detected || 0;
+                        document.getElementById('topEmotion').querySelector('.stat-value').textContent = 
+                            emotionData.overall_top_emotion || '-';
+                        
+                        this.displayEmotions(emotionData);
+                        this.displayFaceDetails(emotionData);
+                    }
+                } else {
+                    emotionDiv.style.display = 'none';
+                }
+                
+                // Object detection results
+                const objectDiv = document.getElementById('objectResults');
+                if (this.currentMode === 'object' || this.currentMode === 'all') {
+                    objectDiv.style.display = 'block';
+                    const objectData = result.object_detection?.results;
+                    
+                    if (objectData) {
+                        document.getElementById('objectCount').querySelector('.stat-value').textContent = 
+                            objectData.objects_detected || 0;
+                        document.getElementById('uniqueObjects').querySelector('.stat-value').textContent = 
+                            Object.keys(objectData.object_counts || {}).length;
+                        
+                        this.displayObjects(objectData);
+                        this.displayObjectDetails(objectData);
+                    }
+                } else {
+                    objectDiv.style.display = 'none';
+                }
+            }
+
+            displayEmotions(emotionData) {
+                const emotionsList = document.getElementById('emotionsList');
+                emotionsList.innerHTML = '';
+                
+                if (emotionData.aggregated_emotions) {
+                    Object.entries(emotionData.aggregated_emotions).slice(0, 5).forEach(([emotion, score]) => {
+                        const tag = document.createElement('div');
+                        tag.className = 'emotion-tag';
+                        tag.innerHTML = `
+                            <i class="fas fa-${this.getEmotionIcon(emotion)}"></i>
+                            ${emotion.charAt(0).toUpperCase() + emotion.slice(1)}
+                            <span class="confidence">${(score * 100).toFixed(1)}%</span>
+                        `;
+                        emotionsList.appendChild(tag);
+                    });
+                }
+            }
+
+            displayFaceDetails(emotionData) {
+                const faceDetails = document.getElementById('faceDetails');
+                faceDetails.innerHTML = '';
+                
+                if (emotionData.faces && emotionData.faces.length > 0) {
+                    emotionData.faces.forEach((face, index) => {
+                        const faceDiv = document.createElement('div');
+                        faceDiv.className = 'face-item';
+                        faceDiv.innerHTML = `
+                            <div class="timestamp">👤 Face ${index + 1}</div>
+                            <div><strong>Emotion:</strong> ${face.top_emotion} <span class="confidence">${(face.confidence * 100).toFixed(1)}%</span></div>
+                            <div><strong>Position:</strong> [${face.bbox.join(', ')}]</div>
+                        `;
+                        faceDetails.appendChild(faceDiv);
+                    });
+                }
+            }
+
+            displayObjects(objectData) {
+                const objectsList = document.getElementById('objectsList');
+                objectsList.innerHTML = '';
+                
+                if (objectData.object_counts) {
+                    Object.entries(objectData.object_counts).forEach(([object, count]) => {
+                        const tag = document.createElement('div');
+                        tag.className = 'object-tag';
+                        tag.innerHTML = `
+                            <i class="fas fa-${this.getObjectIcon(object)}"></i>
+                            ${object}: ${count}
+                        `;
+                        objectsList.appendChild(tag);
+                    });
+                }
+            }
+
+            displayObjectDetails(objectData) {
+                const objectDetails = document.getElementById('objectDetails');
+                objectDetails.innerHTML = '';
+                
+                if (objectData.detections && objectData.detections.length > 0) {
+                    objectData.detections.slice(0, 10).forEach((det, index) => {
+                        const objectDiv = document.createElement('div');
+                        objectDiv.className = 'object-item';
+                        objectDiv.innerHTML = `
+                            <div class="timestamp">🎯 Object ${index + 1}</div>
+                            <div><strong>Class:</strong> ${det.class}</div>
+                            <div><strong>Confidence:</strong> <span class="confidence">${(det.confidence * 100).toFixed(1)}%</span></div>
+                            <div><strong>Position:</strong> [${det.bbox.map(v => v.toFixed(1)).join(', ')}]</div>
+                        `;
+                        objectDetails.appendChild(objectDiv);
+                    });
+                }
+            }
+
+            showAnnotatedImage(url) {
+                const container = document.getElementById('annotatedImageContainer');
+                const img = document.getElementById('annotatedImage');
+                
+                img.src = url + '?t=' + new Date().getTime();
+                container.style.display = 'block';
+            }
+
+            showLoading(show) {
+                document.getElementById('loadingResults').style.display = show ? 'block' : 'none';
+                this.captureBtn.disabled = show;
+                if (!this.isStreaming) {
+                    this.startStreamBtn.disabled = show;
+                }
+            }
+
+            showAlert(message, type = 'info') {
+                const alertsDiv = document.getElementById('alerts');
+                const alert = document.createElement('div');
+                alert.className = `alert ${type}`;
+                alert.innerHTML = `
+                    <i class="fas fa-${this.getAlertIcon(type)}"></i>
+                    <span>${message}</span>
+                    <button class="alert-close" onclick="this.parentElement.remove()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+                alertsDiv.appendChild(alert);
+                
+                setTimeout(() => {
+                    if (alert.parentElement) {
+                        alert.remove();
+                    }
+                }, 5000);
+            }
+
+            async checkModels() {
+                try {
+                    const response = await fetch('/get_models');
+                    const data = await response.json();
+                    
+                    this.updateModelStatus(data);
+                    
+                } catch (error) {
+                    this.modelStatus.className = 'alert error';
+                    this.modelStatus.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Error checking AI models';
+                }
+            }
+
+            updateModelStatus(data) {
+                this.modelStatus.className = 'alert info';
+                let statusHtml = '<i class="fas fa-microchip"></i> ';
+                
+                if (data.fer_available && data.yolo_available) {
+                    statusHtml += '🎉 All AI models are ready for analysis!';
+                    this.ferStatus.textContent = '✅ Ready';
+                    this.ferStatus.style.color = '#48bb78';
+                    this.yoloStatus.textContent = '✅ Ready';
+                    this.yoloStatus.style.color = '#48bb78';
+                } else {
+                    statusHtml += '⚠️ Some models may have limited functionality';
+                    
+                    if (data.fer_available) {
+                        this.ferStatus.textContent = '✅ Ready';
+                        this.ferStatus.style.color = '#48bb78';
+                    } else {
+                        this.ferStatus.textContent = '❌ Limited';
+                        this.ferStatus.style.color = '#e53e3e';
+                    }
+                    
+                    if (data.yolo_available) {
+                        this.yoloStatus.textContent = '✅ Ready';
+                        this.yoloStatus.style.color = '#48bb78';
+                    } else {
+                        this.yoloStatus.textContent = '❌ Not Available';
+                        this.yoloStatus.style.color = '#e53e3e';
+                    }
+                }
+                
+                this.modelStatus.innerHTML = statusHtml;
+            }
+
+            updatePerformanceDisplay() {
+                if (this.analysisCount > 0) {
+                    const now = performance.now();
+                    if (this.lastAnalysisTime > 0) {
+                        this.fps = 1000 / (now - this.lastAnalysisTime);
+                    }
+                    this.lastAnalysisTime = now;
+                    
+                    document.getElementById('fpsValue').textContent = this.fps.toFixed(1);
+                    document.getElementById('latencyValue').textContent = Math.round(this.latency);
+                    document.getElementById('analysisCount').textContent = this.analysisCount;
+                }
+            }
+
+            getEmotionIcon(emotion) {
+                const icons = {
+                    'happy': 'smile',
+                    'sad': 'frown',
+                    'angry': 'angry',
+                    'surprise': 'surprise',
+                    'fear': 'grimace',
+                    'disgust': 'meh',
+                    'neutral': 'meh-blank'
+                };
+                return icons[emotion] || 'smile';
+            }
+
+            getObjectIcon(object) {
+                const icons = {
+                    'person': 'user',
+                    'car': 'car',
+                    'truck': 'truck',
+                    'bus': 'bus',
+                    'bicycle': 'bicycle',
+                    'motorcycle': 'motorcycle',
+                    'bottle': 'wine-bottle',
+                    'cup': 'coffee',
+                    'phone': 'mobile-alt',
+                    'laptop': 'laptop',
+                    'book': 'book',
+                    'chair': 'chair',
+                    'table': 'table'
+                };
+                return icons[object] || 'cube';
+            }
+
+            getAlertIcon(type) {
+                const icons = {
+                    'error': 'exclamation-triangle',
+                    'success': 'check-circle',
+                    'warning': 'exclamation-circle',
+                    'info': 'info-circle'
+                };
+                return icons[type] || 'info-circle';
+            }
+
+            cleanup() {
+                this.stopCamera();
+            }
+        }
+
+        // Theme toggle functionality
+        function toggleTheme() {
+            const body = document.body;
+            const themeIcon = document.getElementById('theme-icon');
+            const themeText = document.getElementById('theme-text');
+            
+            if (body.getAttribute('data-theme') === 'dark') {
+                body.setAttribute('data-theme', 'light');
+                themeIcon.className = 'fas fa-moon';
+                themeText.textContent = 'Dark Mode';
+                localStorage.setItem('theme', 'light');
+            } else {
+                body.setAttribute('data-theme', 'dark');
+                themeIcon.className = 'fas fa-sun';
+                themeText.textContent = 'Light Mode';
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        // Initialize theme from localStorage
+        function initializeTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            const body = document.body;
+            const themeIcon = document.getElementById('theme-icon');
+            const themeText = document.getElementById('theme-text');
+            
+            body.setAttribute('data-theme', savedTheme);
+            
+            if (savedTheme === 'dark') {
+                themeIcon.className = 'fas fa-sun';
+                themeText.textContent = 'Light Mode';
+            } else {
+                themeIcon.className = 'fas fa-moon';
+                themeText.textContent = 'Dark Mode';
+            }
+        }
+
+        // Initialize the application
+        window.addEventListener('DOMContentLoaded', () => {
+            initializeTheme();
+            new AIVisionStudio();
+        });
+    </script>
+</body>
+</html>
