@@ -1,7 +1,17 @@
-Flask==3.0.3
+flask==3.0.2
+gunicorn==21.2.0
+
+# Core scientific stack
 numpy==1.26.4
-opencv-python==4.10.0.84
+opencv-python-headless==4.9.0.80
+
+# PyTorch (CPU only – Render compatible)
+torch==2.2.2
+torchvision==0.17.2
+
+# YOLO
+ultralytics==8.1.47
+
+# Emotion Recognition
 fer==22.5.1
 mtcnn==0.1.1
-tensorflow
-ultralytics==8.0.196
