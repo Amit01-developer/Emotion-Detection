@@ -1,0 +1,7 @@
+Flask==3.0.3
+numpy==1.26.4
+opencv-python==4.10.0.84
+fer==22.5.1
+mtcnn==0.1.1
+tensorflow
+ultralytics==8.0.196
